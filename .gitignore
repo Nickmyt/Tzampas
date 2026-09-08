@@ -37,6 +37,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# agent instruction files (local only)
+AGENTS.md
+CLAUDE.md
+
 # local embedded postgres data
 /.pgdata
 logfile
