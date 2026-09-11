@@ -2,17 +2,37 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+1. Install dependencies:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+   ```bash
+   bun install
+   ```
+
+2. Set up environment variables — copy `.env.example` to `.env` and fill in the values.
+
+3. Start the local database:
+
+   ```bash
+   bun run db:up
+   ```
+
+4. Apply migrations:
+
+   ```bash
+   bun run db:migrate
+   ```
+
+5. (Optional) Seed the database:
+
+   ```bash
+   bun run db:seed
+   ```
+
+6. Start the dev server:
+
+   ```bash
+   bun run dev
+   ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
