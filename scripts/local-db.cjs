@@ -1,10 +1,12 @@
 // Starts a local Postgres cluster without Docker (used because Docker Desktop
 // isn't available in this dev environment). Keeps running until killed.
 const EmbeddedPostgres = require("embedded-postgres").default ?? require("embedded-postgres");
+const fs = require("fs");
 const path = require("path");
 
+const databaseDir = path.join(__dirname, "..", ".pgdata");
 const pg = new EmbeddedPostgres({
-  databaseDir: path.join(__dirname, "..", ".pgdata"),
+  databaseDir,
   user: "tzampas",
   password: "tzampas",
   port: 5432,
@@ -13,7 +15,8 @@ const pg = new EmbeddedPostgres({
 });
 
 async function main() {
-  await pg.initialise();
+  // initdb refuses a non-empty dir, so only initialise on first run.
+  if (!fs.existsSync(path.join(databaseDir, "PG_VERSION"))) await pg.initialise();
   await pg.start();
   try {
     await pg.createDatabase("tzampas");

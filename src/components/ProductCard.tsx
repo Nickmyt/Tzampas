@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import ProductImage from "@/components/ProductImage";
 import { formatPrice } from "@/lib/format";
 
 export type ProductCardData = {
@@ -20,12 +20,10 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
       className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition hover:shadow-lg"
     >
       <div className="relative aspect-square bg-gray-50">
-        <Image
+        <ProductImage
           src={product.imageUrl}
           alt={product.name}
-          fill
           sizes="(max-width: 768px) 50vw, 20vw"
-          className="object-cover"
         />
         {product.wasPrice && (
           <span className="absolute left-2 top-2 rounded bg-accent px-2 py-0.5 text-xs font-bold text-white">

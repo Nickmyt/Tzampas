@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import ProductImage from "@/components/ProductImage";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatPrice, formatDate } from "@/lib/format";
@@ -51,7 +51,12 @@ export default async function ProductPage({
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <div className="relative aspect-square overflow-hidden rounded-lg border border-gray-200 bg-white">
-          <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
+          <ProductImage
+            src={product.imageUrl}
+            alt={product.name}
+            sizes="(max-width: 768px) 100vw, 50vw"
+            loading="eager"
+          />
         </div>
 
         <div>

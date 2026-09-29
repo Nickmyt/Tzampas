@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import ProductImage from "@/components/ProductImage";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -47,11 +47,10 @@ export default async function CartPage() {
                 className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-3"
               >
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded bg-gray-50">
-                  <Image
+                  <ProductImage
                     src={it.listing.product.imageUrl}
                     alt={it.listing.product.name}
-                    fill
-                    className="object-cover"
+                    sizes="80px"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
