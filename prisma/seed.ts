@@ -82,6 +82,13 @@ const CHILDREN: Record<string, [string, string]> = {
 };
 
 async function main() {
+  const orders = await prisma.order.count();
+  if (orders > 0 && process.env.SEED_FORCE !== "1") {
+    throw new Error(
+      `Refusing to seed: ${orders} orders would be wiped. Re-run with SEED_FORCE=1 to wipe them.`
+    );
+  }
+
   console.log("Seeding database from DummyJSON...");
 
   // Fetch everything first so a network failure doesn't leave a wiped DB.

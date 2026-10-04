@@ -8,7 +8,9 @@ import { Suspense, useState } from "react";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/";
+  const requested = searchParams.get("callbackUrl") ?? "/";
+  // Only same-site paths; "//host" and "/\host" would leave the site.
+  const callbackUrl = /^\/(?![/\\])/.test(requested) ? requested : "/";
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 

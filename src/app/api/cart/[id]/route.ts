@@ -23,7 +23,7 @@ export async function PATCH(
   const owned = await assertOwnership(id, session.user.id);
   if (!owned) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });

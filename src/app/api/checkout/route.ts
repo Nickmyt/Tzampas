@@ -17,31 +17,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
   const parsed = addressSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid shipping address" }, { status: 400 });
   }
 
-  const cartItems = await prisma.cartItem.findMany({
-    where: { userId: session.user.id },
-    include: { listing: { include: { product: true, seller: true } } },
-  });
+  const userId = session.user.id;
 
-  if (cartItems.length === 0) {
-    return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
-  }
+  // Read the cart inside the transaction so an item added mid-checkout is
+  // neither ordered nor wiped.
+  const result = await prisma.$transaction(async (tx) => {
+    const cartItems = await tx.cartItem.findMany({
+      where: { userId },
+      include: { listing: { include: { product: true, seller: true } } },
+    });
 
-  const total = cartItems.reduce(
-    (sum, it) =>
-      sum + Number(it.listing.price) * it.quantity + Number(it.listing.shippingCost),
-    0
-  );
+    if (cartItems.length === 0) return { error: "Cart is empty", status: 400 } as const;
+    if (cartItems.some((it) => !it.listing.inStock)) {
+      return { error: "Some items are out of stock", status: 409 } as const;
+    }
 
-  const order = await prisma.$transaction(async (tx) => {
-    const created = await tx.order.create({
+    const total = cartItems.reduce(
+      (sum, it) =>
+        sum + Number(it.listing.price) * it.quantity + Number(it.listing.shippingCost),
+      0
+    );
+
+    const order = await tx.order.create({
       data: {
-        userId: session.user.id,
+        userId,
         total,
         shippingAddress: parsed.data,
         items: {
@@ -55,9 +60,16 @@ export async function POST(request: Request) {
         },
       },
     });
-    await tx.cartItem.deleteMany({ where: { userId: session.user.id } });
-    return created;
+    await tx.cartItem.deleteMany({
+      where: { id: { in: cartItems.map((it) => it.id) } },
+    });
+    return { order };
   });
+
+  if ("error" in result) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
+  const { order } = result;
 
   return NextResponse.json({ orderId: order.id }, { status: 201 });
 }

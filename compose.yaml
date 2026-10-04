@@ -1,0 +1,31 @@
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_USER: tzampas
+      POSTGRES_PASSWORD: tzampas
+      POSTGRES_DB: tzampas
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tzampas -d tzampas"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    image: tzampas-app
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://tzampas:tzampas@db:5432/tzampas
+      DIRECT_URL: postgresql://tzampas:tzampas@db:5432/tzampas
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set NEXTAUTH_SECRET in .env}
+      AUTH_TRUST_HOST: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,6 +1,12 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tzampas.gr
 
-## Getting Started
+Fake Greek price-comparison shop (Skroutz-style). Browse categories, compare seller listings, add to cart, check out. No real payments — orders are simulated.
+
+Stack: Next.js 16 (App Router), React 19, TypeScript, Prisma 6 + PostgreSQL, Auth.js (next-auth v5, credentials), zod, Tailwind CSS v4.
+
+## Getting started
+
+Postgres runs locally via `embedded-postgres` (data in `.pgdata/`), no separate install needed.
 
 1. Install dependencies:
 
@@ -8,49 +14,58 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
    bun install
    ```
 
-2. Set up environment variables — copy `.env.example` to `.env` and fill in the values.
+2. Copy `.env.example` to `.env` and set `NEXTAUTH_SECRET` (e.g. `openssl rand -base64 32`).
 
-3. Start the local database:
+3. Start the database (keep it running in its own terminal):
 
    ```bash
    bun run db:up
    ```
 
-4. Apply migrations:
+4. Apply migrations and seed:
 
    ```bash
    bun run db:migrate
-   ```
-
-5. (Optional) Seed the database:
-
-   ```bash
    bun run db:seed
    ```
 
-6. Start the dev server:
+   The seed pulls products, reviews and images from the [DummyJSON](https://dummyjson.com) API, so it needs network access. Re-running it wipes all shop data (products, listings, orders, carts) but keeps users. If orders exist it refuses to run; use `SEED_FORCE=1 bun run db:seed` to wipe them anyway.
+
+5. Start the dev server and open [http://localhost:3000](http://localhost:3000):
 
    ```bash
    bun run dev
    ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+There is no demo account — sign up at `/signup`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Containers (Podman)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`Dockerfile` + `compose.yaml` run the app (port 3000) and Postgres 17. The app container applies migrations on start. `.env` must set `NEXTAUTH_SECRET`.
 
-## Learn More
+```bash
+podman build -t tzampas-app .
+podman compose up -d --no-build
+podman compose run --rm app npm run db:seed   # container DB is separate from .pgdata
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+There is no test suite.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+bun run lint
+bun run build   # also type-checks
+```
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`vercel-build` runs `prisma generate`, `prisma migrate deploy` and `next build`, so the database must be reachable at build time. Set these in the Vercel project (for both build and runtime):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `DATABASE_URL` — pooled connection string (e.g. Neon/Supabase pooler) used by the app
+- `DIRECT_URL` — direct, non-pooled connection used by migrations (same as `DATABASE_URL` if you have no pooler)
+- `NEXTAUTH_SECRET`
+
+`NEXTAUTH_URL` is not needed: next-auth reads the host from the request on Vercel (and via `AUTH_TRUST_HOST` in the container).
+
+The production database starts empty. Seed it once from your machine with `DATABASE_URL`/`DIRECT_URL` pointing at it: `bun run db:seed`.

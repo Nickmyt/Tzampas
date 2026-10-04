@@ -48,3 +48,6 @@ logfile
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# bun lockfile stays local; package-lock.json is the deploy lockfile (npm ci)
+/bun.lock

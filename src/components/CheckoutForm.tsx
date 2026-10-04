@@ -27,8 +27,11 @@ export default function CheckoutForm() {
         }),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "Κάτι πήγε στραβά.");
+        setError(
+          res.status === 409
+            ? "Κάποια προϊόντα στο καλάθι σου εξαντλήθηκαν. Αφαίρεσέ τα και δοκίμασε ξανά."
+            : "Κάτι πήγε στραβά."
+        );
         return;
       }
       const data = await res.json();

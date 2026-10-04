@@ -26,7 +26,7 @@ export default async function ProductPage({
   if (!product) notFound();
 
   const listings = [...product.listings].sort((a, b) => Number(a.price) - Number(b.price));
-  const cheapest = listings[0];
+  const cheapest = listings.find((l) => l.inStock);
   const specs = product.specs as Record<string, string>;
 
   return (
@@ -113,15 +113,15 @@ export default async function ProductPage({
           {listings.length} καταστήματα βρέθηκαν
         </h2>
         <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-          {listings.map((listing, i) => (
+          {listings.map((listing) => (
             <div
               key={listing.id}
-              className={`flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4 last:border-0 ${i === 0 ? "bg-blue-50/50" : ""}`}
+              className={`flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4 last:border-0 ${listing.id === cheapest?.id ? "bg-blue-50/50" : ""}`}
             >
               <div>
                 <p className="font-semibold text-gray-800">
                   {listing.seller.name}
-                  {i === 0 && (
+                  {listing.id === cheapest?.id && (
                     <span className="ml-2 rounded bg-brand px-2 py-0.5 text-xs text-white">
                       Φθηνότερο
                     </span>
@@ -146,7 +146,13 @@ export default async function ProductPage({
                     {formatPrice(listing.price)}
                   </p>
                 </div>
-                <AddToCartButton listingId={listing.id} label="Καλάθι" />
+                {listing.inStock ? (
+                  <AddToCartButton listingId={listing.id} label="Καλάθι" />
+                ) : (
+                  <span className="rounded-md bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-400">
+                    Εξαντλήθηκε
+                  </span>
+                )}
               </div>
             </div>
           ))}
