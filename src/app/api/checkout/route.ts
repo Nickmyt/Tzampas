@@ -1,54 +1,33 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { NextResponse, after } from "next/server";
+import { apiUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-
-const addressSchema = z.object({
-  fullName: z.string().min(1),
-  street: z.string().min(1),
-  city: z.string().min(1),
-  postalCode: z.string().min(1),
-  phone: z.string().min(1),
-});
+import { readJson, unauthorized } from "@/lib/api";
+import { cartTotals, getCartItems } from "@/lib/cart";
+import { addressSchema } from "@/lib/orders";
+import { sendOrderConfirmation } from "@/lib/email";
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const userId = await apiUserId();
+  if (!userId) return unauthorized();
 
-  const body = await request.json().catch(() => null);
-  const parsed = addressSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid shipping address" }, { status: 400 });
-  }
-
-  const userId = session.user.id;
+  const body = await readJson(request, addressSchema);
+  if ("error" in body) return body.error;
 
   // Read the cart inside the transaction so an item added mid-checkout is
   // neither ordered nor wiped.
   const result = await prisma.$transaction(async (tx) => {
-    const cartItems = await tx.cartItem.findMany({
-      where: { userId },
-      include: { listing: { include: { product: true, seller: true } } },
-    });
+    const cartItems = await getCartItems(userId, tx);
 
     if (cartItems.length === 0) return { error: "Cart is empty", status: 400 } as const;
     if (cartItems.some((it) => !it.listing.inStock)) {
       return { error: "Some items are out of stock", status: 409 } as const;
     }
 
-    const total = cartItems.reduce(
-      (sum, it) =>
-        sum + Number(it.listing.price) * it.quantity + Number(it.listing.shippingCost),
-      0
-    );
-
     const order = await tx.order.create({
       data: {
         userId,
-        total,
-        shippingAddress: parsed.data,
+        total: cartTotals(cartItems).total,
+        shippingAddress: body.data,
         items: {
           create: cartItems.map((it) => ({
             listingId: it.listingId,
@@ -70,6 +49,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
   const { order } = result;
+
+  // Runs after the response is sent; a mail failure must never affect the order.
+  // Link base comes from config, not the request's Host header.
+  const origin = process.env.NEXTAUTH_URL ?? new URL(request.url).origin;
+  after(() =>
+    sendOrderConfirmation(order.id, origin).catch((err) =>
+      console.error(`[email] order confirmation for ${order.id} failed:`, err)
+    )
+  );
 
   return NextResponse.json({ orderId: order.id }, { status: 201 });
 }

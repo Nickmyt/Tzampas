@@ -1,7 +1,31 @@
 import { PrismaClient } from "@prisma/client";
-import { getCategories, getProductsByCategory } from "../src/services/productService";
 
 const prisma = new PrismaClient();
+
+// Only the DummyJSON fields this seed reads.
+type DummyProduct = {
+  id: number;
+  title: string;
+  description: string;
+  price: number;
+  discountPercentage: number;
+  stock: number;
+  brand?: string;
+  sku: string;
+  weight: number;
+  dimensions: { width: number; height: number; depth: number };
+  warrantyInformation: string;
+  shippingInformation: string;
+  returnPolicy: string;
+  thumbnail: string;
+  reviews: { rating: number; comment: string; date: string; reviewerName: string }[];
+};
+
+async function dummy<T>(path: string): Promise<T> {
+  const res = await fetch(`https://dummyjson.com${path}`);
+  if (!res.ok) throw new Error(`DummyJSON ${path} failed: ${res.status} ${res.statusText}`);
+  return res.json() as Promise<T>;
+}
 
 // Deterministic-ish RNG so seed data looks the same across re-runs in dev.
 let seed = 42;
@@ -92,11 +116,15 @@ async function main() {
   console.log("Seeding database from DummyJSON...");
 
   // Fetch everything first so a network failure doesn't leave a wiped DB.
-  const dummyCategories = await getCategories();
+  const dummyCategories = await dummy<string[]>("/products/category-list");
   const byCategory = await Promise.all(
     dummyCategories.map(async (slug) => ({
       slug,
-      products: (await getProductsByCategory(slug)).products,
+      products: (
+        await dummy<{ products: DummyProduct[] }>(
+          `/products/category/${encodeURIComponent(slug)}`
+        )
+      ).products,
     }))
   );
 

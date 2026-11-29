@@ -3,20 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-export default function AutoRefresh({
-  intervalMs = 15000,
-  enabled = true,
-}: {
-  intervalMs?: number;
-  enabled?: boolean;
-}) {
+// Re-renders the server page every 15s while enabled.
+export default function AutoRefresh({ enabled = true }: { enabled?: boolean }) {
   const router = useRouter();
 
   useEffect(() => {
     if (!enabled) return;
-    const id = setInterval(() => router.refresh(), intervalMs);
+    const id = setInterval(() => router.refresh(), 15000);
     return () => clearInterval(id);
-  }, [enabled, intervalMs, router]);
+  }, [enabled, router]);
 
   return null;
 }

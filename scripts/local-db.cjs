@@ -31,11 +31,9 @@ main().catch((err) => {
   process.exit(1);
 });
 
-process.on("SIGINT", async () => {
-  await pg.stop();
-  process.exit(0);
-});
-process.on("SIGTERM", async () => {
-  await pg.stop();
-  process.exit(0);
-});
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, async () => {
+    await pg.stop();
+    process.exit(0);
+  });
+}

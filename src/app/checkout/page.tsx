@@ -1,30 +1,15 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/auth";
+import { cartTotals, getCartItems } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import CheckoutForm from "@/components/CheckoutForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login?callbackUrl=/checkout");
-
-  const items = await prisma.cartItem.findMany({
-    where: { userId: session.user.id },
-    include: { listing: { include: { product: true, seller: true } } },
-  });
-
+  const items = await getCartItems(await requireUserId("/checkout"));
   if (items.length === 0) redirect("/cart");
-
-  const subtotal = items.reduce(
-    (sum, it) => sum + Number(it.listing.price) * it.quantity,
-    0
-  );
-  const shipping = items.reduce(
-    (sum, it) => sum + Number(it.listing.shippingCost),
-    0
-  );
+  const { total } = cartTotals(items);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
@@ -49,7 +34,7 @@ export default async function CheckoutPage() {
           </ul>
           <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-bold text-gray-900">
             <span>Σύνολο</span>
-            <span>{formatPrice(subtotal + shipping)}</span>
+            <span>{formatPrice(total)}</span>
           </div>
         </div>
       </div>

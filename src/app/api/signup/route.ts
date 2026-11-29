@@ -3,37 +3,36 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { BCRYPT_COST } from "@/lib/auth";
+import { clientIp, readJson } from "@/lib/api";
+import { rateLimit } from "@/lib/rateLimit";
 
 const signupSchema = z.object({
-  name: z.string().min(1).max(100),
-  email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8).max(100),
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  // bcrypt ignores everything past 72 bytes.
+  password: z
+    .string()
+    .min(8)
+    .refine((p) => Buffer.byteLength(p) <= 72, "Password too long"),
 });
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
-  const parsed = signupSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  if (!(await rateLimit(`signup:ip:${clientIp(request)}`, 5, 60 * 60))) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
-  const { name, email, password } = parsed.data;
+  const body = await readJson(request, signupSchema);
+  if ("error" in body) return body.error;
+  const { name, email, password } = body.data;
 
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    return NextResponse.json(
-      { error: "An account with this email already exists" },
-      { status: 409 }
-    );
-  }
-
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   const user = await prisma.user
     .create({
       data: { name, email, passwordHash },
       select: { id: true, email: true, name: true },
     })
-    // Concurrent signup with the same email lost the race on the unique index.
+    // Unique index on email: duplicate signups (including concurrent ones) land here.
     .catch((e) => {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return null;
       throw e;

@@ -1,8 +1,13 @@
-import { notFound, redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+import { requireUserId } from "@/lib/auth";
 import { formatPrice, formatDate } from "@/lib/format";
-import { computeOrderStatus, STATUS_LABEL, STATUS_STEPS } from "@/lib/orderStatus";
+import {
+  computeOrderStatus,
+  getOwnedOrder,
+  STATUS_LABEL,
+  STATUS_STEPS,
+  type Address,
+} from "@/lib/orders";
 import AutoRefresh from "@/components/AutoRefresh";
 
 export const dynamic = "force-dynamic";
@@ -12,26 +17,13 @@ export default async function OrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login");
-
   const { id } = await params;
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: { items: true },
-  });
-
-  if (!order || order.userId !== session.user.id) notFound();
+  const order = await getOwnedOrder(id, await requireUserId(`/orders/${id}`));
+  if (!order) notFound();
 
   const status = computeOrderStatus(order.createdAt);
   const stepIndex = STATUS_STEPS.indexOf(status);
-  const address = order.shippingAddress as {
-    fullName: string;
-    street: string;
-    city: string;
-    postalCode: string;
-    phone: string;
-  };
+  const address = order.shippingAddress as Address;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">

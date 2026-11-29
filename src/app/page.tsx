@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCategoryTree } from "@/lib/categories";
 import ProductCard from "@/components/ProductCard";
-import { toProductCard } from "@/lib/productCard";
+import { cardListingSelect, toProductCard } from "@/lib/productCard";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ async function getFeaturedProducts() {
   const products = await prisma.product.findMany({
     take: 12,
     orderBy: { avgRating: "desc" },
-    include: { listings: true },
+    include: { listings: cardListingSelect },
   });
   return products.map(toProductCard);
 }
@@ -19,7 +19,7 @@ async function getDealProducts() {
   const products = await prisma.product.findMany({
     where: { listings: { some: { wasPrice: { not: null } } } },
     take: 8,
-    include: { listings: true },
+    include: { listings: cardListingSelect },
   });
   return products.map(toProductCard);
 }

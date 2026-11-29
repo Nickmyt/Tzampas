@@ -14,12 +14,7 @@ export default function SignupPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const form = new FormData(e.currentTarget);
-    const payload = {
-      name: form.get("name"),
-      email: form.get("email"),
-      password: form.get("password"),
-    };
+    const payload = Object.fromEntries(new FormData(e.currentTarget));
 
     try {
       const res = await fetch("/api/signup", {

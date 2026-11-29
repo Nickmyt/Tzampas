@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, stars } from "@/lib/format";
 
 export type ProductCardData = {
   slug: string;
@@ -35,8 +35,7 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
         <p className="line-clamp-2 min-h-10 text-sm text-gray-800">{product.name}</p>
         {product.reviewCount > 0 && (
           <p className="text-xs text-gray-500">
-            {"★".repeat(Math.round(product.avgRating))}
-            {"☆".repeat(5 - Math.round(product.avgRating))}{" "}
+            {stars(product.avgRating)}{" "}
             <span>({product.reviewCount})</span>
           </p>
         )}

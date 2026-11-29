@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import ProductCard from "@/components/ProductCard";
-import { toProductCard } from "@/lib/productCard";
+import { cardListingSelect, toProductCard } from "@/lib/productCard";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +34,10 @@ export default async function CategoryPage({
 
   const products = await prisma.product.findMany({
     where: { categoryId: { in: categoryIds } },
-    include: { listings: true },
+    include: { listings: cardListingSelect },
   });
 
+  // ponytail: filter/sort in JS (brand is derived from the name); ~200 products. Move to SQL if the catalog grows.
   let cards = products.map((p) => ({ ...toProductCard(p), brand: brandOf(p.name) }));
 
   const brands = Array.from(new Set(cards.map((c) => c.brand))).sort();
@@ -63,17 +64,13 @@ export default async function CategoryPage({
     return b.reviewCount - a.reviewCount;
   });
 
-  function buildQuery(overrides: Record<string, string | undefined>) {
+  function buildQuery({ brands = selectedBrands, sort: s = sort }: { brands?: string[]; sort?: string }) {
     const params = new URLSearchParams();
-    selectedBrands.forEach((b) => params.append("brand", b));
+    brands.forEach((b) => params.append("brand", b));
     if (minPrice != null) params.set("min", String(minPrice));
     if (maxPrice != null) params.set("max", String(maxPrice));
-    params.set("sort", sort);
-    for (const [k, v] of Object.entries(overrides)) {
-      if (v === undefined) params.delete(k);
-      else params.set(k, v);
-    }
-    return `?${params.toString()}`;
+    params.set("sort", s);
+    return `?${params}`;
   }
 
   return (
@@ -117,18 +114,13 @@ export default async function CategoryPage({
             <ul className="space-y-1 text-sm">
               {brands.map((b) => {
                 const active = selectedBrands.includes(b);
-                const next = active
+                const brandsNext = active
                   ? selectedBrands.filter((x) => x !== b)
                   : [...selectedBrands, b];
-                const params = new URLSearchParams();
-                next.forEach((n) => params.append("brand", n));
-                if (minPrice != null) params.set("min", String(minPrice));
-                if (maxPrice != null) params.set("max", String(maxPrice));
-                params.set("sort", sort);
                 return (
                   <li key={b}>
                     <Link
-                      href={`?${params.toString()}`}
+                      href={buildQuery({ brands: brandsNext })}
                       className={`flex items-center gap-2 ${active ? "font-semibold text-brand" : "text-gray-600"}`}
                     >
                       <span

@@ -13,16 +13,16 @@ type Props = {
 // Fills its `relative` parent. Shows a skeleton until the image loads, a fallback if it fails.
 export default function ProductImage({ src, alt, sizes, loading = "lazy" }: Props) {
   const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  if (errorMessage) {
+  if (failed) {
     return (
       <div
         role="img"
         aria-label={alt}
         className="absolute inset-0 flex items-center justify-center bg-gray-100 p-2 text-center text-xs text-gray-400"
       >
-        {errorMessage}
+        Η εικόνα δεν είναι διαθέσιμη
       </div>
     );
   }
@@ -38,10 +38,7 @@ export default function ProductImage({ src, alt, sizes, loading = "lazy" }: Prop
         loading={loading}
         className={`object-cover transition-opacity ${isLoading ? "opacity-0" : "opacity-100"}`}
         onLoad={() => setIsLoading(false)}
-        onError={() => {
-          setIsLoading(false);
-          setErrorMessage("Η εικόνα δεν είναι διαθέσιμη");
-        }}
+        onError={() => setFailed(true)}
       />
     </>
   );

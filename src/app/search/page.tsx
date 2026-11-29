@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import ProductCard from "@/components/ProductCard";
-import { toProductCard } from "@/lib/productCard";
+import { cardListingSelect, toProductCard } from "@/lib/productCard";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +10,12 @@ export default async function SearchPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { q } = await searchParams;
-  const query = q?.trim() ?? "";
+  const query = q?.trim().slice(0, 100) ?? "";
 
   const products = query
     ? await prisma.product.findMany({
         where: { name: { contains: query, mode: "insensitive" } },
-        include: { listings: true },
+        include: { listings: cardListingSelect },
       })
     : [];
 

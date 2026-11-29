@@ -1,19 +1,17 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatPrice, formatDate } from "@/lib/format";
-import { computeOrderStatus, STATUS_LABEL } from "@/lib/orderStatus";
+import { computeOrderStatus, STATUS_LABEL } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
 
 export default async function OrdersPage() {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login?callbackUrl=/orders");
+  const userId = await requireUserId("/orders");
 
   const orders = await prisma.order.findMany({
-    where: { userId: session.user.id },
-    include: { items: true },
+    where: { userId },
+    include: { items: { select: { productNameSnapshot: true } } },
     orderBy: { createdAt: "desc" },
   });
 

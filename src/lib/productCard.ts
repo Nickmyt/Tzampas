@@ -1,10 +1,7 @@
 import type { ProductCardData } from "@/components/ProductCard";
 
-type ListingLite = {
-  price: unknown;
-  wasPrice: unknown;
-  inStock: boolean;
-};
+// Pass to `listings` in a product query so cards only load the fields they read.
+export const cardListingSelect = { select: { price: true, wasPrice: true, inStock: true } } as const;
 
 type ProductLite = {
   slug: string;
@@ -12,15 +9,14 @@ type ProductLite = {
   imageUrl: string;
   avgRating: number;
   reviewCount: number;
-  listings: ListingLite[];
+  listings: { price: unknown; wasPrice: unknown; inStock: boolean }[];
 };
 
 export function toProductCard(product: ProductLite): ProductCardData {
   const inStockListings = product.listings.filter((l) => l.inStock);
   const listings = inStockListings.length > 0 ? inStockListings : product.listings;
 
-  const prices = listings.map((l) => Number(l.price));
-  const cheapestPrice = Math.min(...prices);
+  const cheapestPrice = Math.min(...listings.map((l) => Number(l.price)));
   const dropListing = listings.find((l) => l.wasPrice != null);
 
   return {

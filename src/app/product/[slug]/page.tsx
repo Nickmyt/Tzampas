@@ -2,7 +2,7 @@ import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { formatPrice, formatDate } from "@/lib/format";
+import { formatPrice, formatDate, stars } from "@/lib/format";
 import AddToCartButton from "@/components/AddToCartButton";
 
 export const dynamic = "force-dynamic";
@@ -63,8 +63,7 @@ export default async function ProductPage({
           <h1 className="text-xl font-bold text-gray-900">{product.name}</h1>
           {product.reviewCount > 0 && (
             <p className="mt-1 text-sm text-gray-500">
-              {"★".repeat(Math.round(product.avgRating))}
-              {"☆".repeat(5 - Math.round(product.avgRating))}{" "}
+              {stars(product.avgRating)}{" "}
               {product.avgRating.toFixed(1)} ({product.reviewCount} αξιολογήσεις)
             </p>
           )}
@@ -172,8 +171,7 @@ export default async function ProductPage({
                   <p className="text-xs text-gray-400">{formatDate(r.createdAt)}</p>
                 </div>
                 <p className="text-sm text-accent">
-                  {"★".repeat(r.rating)}
-                  {"☆".repeat(5 - r.rating)}
+                  {stars(r.rating)}
                 </p>
                 <p className="mt-1 text-sm text-gray-600">{r.body}</p>
               </div>

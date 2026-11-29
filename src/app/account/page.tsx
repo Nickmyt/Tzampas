@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
-import { auth } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/format";
 import LogoutButton from "@/components/LogoutButton";
@@ -8,13 +8,12 @@ import LogoutButton from "@/components/LogoutButton";
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login?callbackUrl=/account");
-
-  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
-  if (!user) redirect("/login");
-
-  const orderCount = await prisma.order.count({ where: { userId: user.id } });
+  const userId = await requireUserId("/account");
+  const [user, orderCount] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId } }),
+    prisma.order.count({ where: { userId } }),
+  ]);
+  if (!user) notFound();
 
   return (
     <div className="mx-auto max-w-md px-4 py-10">

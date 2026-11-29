@@ -13,18 +13,11 @@ export default function CheckoutForm() {
     setError(null);
     setLoading(true);
 
-    const form = new FormData(e.currentTarget);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: form.get("fullName"),
-          street: form.get("street"),
-          city: form.get("city"),
-          postalCode: form.get("postalCode"),
-          phone: form.get("phone"),
-        }),
+        body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
       });
       if (!res.ok) {
         setError(

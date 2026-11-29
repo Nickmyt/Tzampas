@@ -115,3 +115,10 @@ model OrderItem {
   priceSnapshot         Decimal @db.Decimal(10, 2)
   quantity              Int
 }
+
+// Fixed-window counters for login/signup throttling (src/lib/rateLimit.ts).
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}

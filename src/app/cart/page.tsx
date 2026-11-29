@@ -1,31 +1,15 @@
 import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/auth";
+import { cartTotals, getCartItems } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import CartItemControls from "@/components/CartItemControls";
 
 export const dynamic = "force-dynamic";
 
 export default async function CartPage() {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login?callbackUrl=/cart");
-
-  const items = await prisma.cartItem.findMany({
-    where: { userId: session.user.id },
-    include: { listing: { include: { product: true, seller: true } } },
-    orderBy: { id: "asc" },
-  });
-
-  const subtotal = items.reduce(
-    (sum, it) => sum + Number(it.listing.price) * it.quantity,
-    0
-  );
-  const shipping = items.reduce(
-    (sum, it) => sum + Number(it.listing.shippingCost),
-    0
-  );
+  const items = await getCartItems(await requireUserId("/cart"));
+  const { subtotal, shipping, total } = cartTotals(items);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
@@ -82,7 +66,7 @@ export default async function CartPage() {
             </div>
             <div className="mt-2 flex justify-between border-t border-gray-100 pt-2 text-base font-bold text-gray-900">
               <span>Σύνολο</span>
-              <span>{formatPrice(subtotal + shipping)}</span>
+              <span>{formatPrice(total)}</span>
             </div>
             <Link
               href="/checkout"

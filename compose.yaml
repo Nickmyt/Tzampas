@@ -3,7 +3,7 @@ services:
     image: docker.io/library/postgres:17-alpine
     environment:
       POSTGRES_USER: tzampas
-      POSTGRES_PASSWORD: tzampas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: tzampas
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -19,10 +19,16 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgresql://tzampas:tzampas@db:5432/tzampas
-      DIRECT_URL: postgresql://tzampas:tzampas@db:5432/tzampas
+      DATABASE_URL: postgresql://tzampas:${POSTGRES_PASSWORD}@db:5432/tzampas
+      DIRECT_URL: postgresql://tzampas:${POSTGRES_PASSWORD}@db:5432/tzampas
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set NEXTAUTH_SECRET in .env}
       AUTH_TRUST_HOST: "true"
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       db:
         condition: service_healthy

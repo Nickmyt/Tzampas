@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+import { requireUserId } from "@/lib/auth";
+import { getOwnedOrder } from "@/lib/orders";
 import { formatPrice } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -11,16 +11,9 @@ export default async function ConfirmationPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login");
-
   const { id } = await params;
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: { items: true },
-  });
-
-  if (!order || order.userId !== session.user.id) notFound();
+  const order = await getOwnedOrder(id, await requireUserId(`/checkout/confirmation/${id}`));
+  if (!order) notFound();
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 text-center">
